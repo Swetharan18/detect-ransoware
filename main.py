@@ -1,11 +1,23 @@
+# ...existing code...
 import os
 import time
+import logging
 from entropy import file_entropy
 from intent_engine import calculate_risk
 from monitor import count_changes, event_rate
 from responder import respond
 
 import argparse
+
+# configure logging to console + rpd.log
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s",
+    handlers=[
+        logging.StreamHandler(),
+        logging.FileHandler("rpd.log", mode="a", encoding="utf-8"),
+    ],
+)
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--window", type=float, default=0.5, help="Sliding window (s) for event rate")
@@ -18,8 +30,8 @@ args = parser.parse_args()
 TEST_DIR = "test_files"
 os.makedirs(TEST_DIR, exist_ok=True)
 
-print("🟢 Ransomware Pre-Detection System Started")
-print("👀 Monitoring test_files directory...")
+logging.info("🟢 Ransomware PreDetection System Started - main.py:33")
+logging.info("👀 Monitoring test_files directory... - main.py:34")
 
 # Initialize baseline dictionary
 baseline_entropy = {}
@@ -64,7 +76,7 @@ try:
         risk = calculate_risk(file_rate_ema, entropy_change)
 
         # Debug output (show raw and smoothed rate)
-        print(f"rate={current_rate:.2f}/s, rate_ema={file_rate_ema:.2f}/s, entropy_change={entropy_change:.2f}, risk={risk}")
+        logging.info(f"rate={current_rate:.2f}/s, rate_ema={file_rate_ema:.2f}/s, entropy_change={entropy_change:.2f}, risk={risk} - main.py:79")
 
         if risk >= args.risk_threshold:
             consec += 1
@@ -73,7 +85,7 @@ try:
 
         if consec >= CONSECUTIVE_REQUIRED:
             if respond(risk):
-                print(f"🚨 RISK SCORE = {risk}")
+                logging.warning(f"🚨 RISK SCORE = {risk} - main.py:88")
                 break
 except KeyboardInterrupt:
-    print("🛑 Stopping monitoring (KeyboardInterrupt)")
+    logging.info("🛑 Stopping monitoring (KeyboardInterrupt) - main.py:91")
